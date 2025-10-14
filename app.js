@@ -90,7 +90,7 @@ app.use(cors({
 }));
 
 // mongoose.connect("mongodb://127.0.0.1/auto-pay");
-mongoose.connect(process.env.MONGO_URI)
+mongoose.connect(process.env.MONGO_URI_COMPASS)
 mongoose.connection.on('connected', () => {
   console.log("connected");
 });
