@@ -83,7 +83,11 @@ const COOKIE = process.env.SECRET_KEY_COOKIE;
 
 var app = express();
 
-app.use(cors({ origin: '*' }));
+app.use(cors({
+  origin: "*",
+  methods: ["GET", "POST", "PUT", "DELETE"],
+  credentials: true,
+}));
 
 // mongoose.connect("mongodb://127.0.0.1/auto-pay");
 mongoose.connect(process.env.MONGO_URI)
@@ -111,7 +115,9 @@ app.use('/user', require('./routes/users'));
 app.use("/statistics", require('./routes/statistic'));
 app.use("/notification", require('./routes/notification'));
 app.use("/device", require('./routes/device'));
-
+app.get("/", (req, res) => {
+  res.send("✅ Backend is running");
+});
 // catch 404
 app.use(function (req, res, next) {
   next(createError(404));
@@ -173,6 +179,6 @@ io.on("connection", (socket) => {
 app.set("io", io);
 
 // Start server
-httpServer.listen(PORT, () => {
-  console.log(`🚀 Server running on http://localhost:${PORT}`);
+httpServer.listen(PORT || 10000, '0.0.0.0', () => {
+  console.log(`🚀 Server running on port ${PORT}`);
 });
