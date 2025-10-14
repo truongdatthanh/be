@@ -89,11 +89,14 @@ app.use(cors({
   credentials: true,
 }));
 
-// mongoose.connect("mongodb://127.0.0.1/auto-pay");
-mongoose.connect(process.env.MONGO_URI)
-mongoose.connection.on('connected', () => {
-  console.log("connected");
-});
+mongoose.connect(process.env.MONGO_URI, {
+  useNewUrlParser: true,
+  useUnifiedTopology: true,
+  tls: true,  // bật SSL/TLS
+  tlsAllowInvalidCertificates: false, // chỉ test có thể set true
+})
+  .then(() => console.log("✅ MongoDB connected"))
+  .catch(err => console.error("❌ MongoDB connection error:", err));
 
 
 // view engine setup
@@ -179,6 +182,6 @@ io.on("connection", (socket) => {
 app.set("io", io);
 
 // Start server
-httpServer.listen(PORT || 10000, '0.0.0.0', () => {
+httpServer.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Server running on port ${PORT}`);
 });
