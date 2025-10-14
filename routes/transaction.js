@@ -6,10 +6,10 @@ const mongoose = require("mongoose");
 
 router.post("/add", async function (req, res, next) {
     try {
-        const body = req.body;
-        console.log(body)
         const io = req.app.get("io");
-        let newTransaction = await transactionController.CreateTransaction(body, io);
+        const body = req.body;
+        body.io = io;
+        let newTransaction = await transactionController.CreateTransaction(body);
         CreateSuccessResponse(res, 200, newTransaction);
     } catch (e) {
         next(e);
@@ -28,8 +28,6 @@ router.get("/all", async function (req, res, next) {
                 return res.status(400).json({ message: "Invalid bank_card_id" });
             }
         }
-
-        console.log("route id", bankCardObjectId)
 
         let list_transaction = await transactionController.GetAllTransactionByCardId({
             page: Number(page),

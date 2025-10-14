@@ -10,7 +10,7 @@ module.exports = {
             let authorizedtoken = req.headers.authorization;
             if (authorizedtoken.startsWith("Bearer")) {
                 token = authorizedtoken.split(" ")[1];
-                console.log("token", token);
+                console.log("check token-", token);
             }
         }
         if (!token) {

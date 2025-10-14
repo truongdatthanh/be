@@ -23,12 +23,6 @@ let userSchema = new mongoose.Schema({
         required: true
     },
     bankCards: [{ type: mongoose.Types.ObjectId, ref: 'bank_card' }],
-  
-    fcm_token: {
-        type: String 
-    },
-    resetPasswordToken: String,
-    resetPasswordTokenExp: Date
 }, {
     timestamps: true
 })

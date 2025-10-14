@@ -38,6 +38,22 @@ router.post("/add", check_authentication, async function (req, res, next) {
     }
 });
 
+router.get("/search", check_authentication, async (req, res, next) => {
+    try {
+        const { card_number } = req.query;
+        const user_id = req.user._id;
+        console.log("card_number", card_number)
+
+        if (!card_number) {
+            return CreateErrorResponse(res, 400, "card_number is required");
+        }
+
+        const cards = await bankCardController.FindCardByCardNumber({ card_number, user_id });
+        CreateSuccessResponse(res, 200, cards);
+    } catch (err) {
+        next(err);
+    }
+});
 
 router.get("/:id", check_authentication, async function (req, res, next) {
     try {
@@ -48,6 +64,8 @@ router.get("/:id", check_authentication, async function (req, res, next) {
         next(e);
     }
 });
+
+
 
 router.put('/delete', check_authentication, async function (req, res, next) {
     try {

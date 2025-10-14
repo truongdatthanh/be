@@ -2,14 +2,16 @@ let notificationSchema = require("../schemas/notification");
 let userSchema = require("../schemas/user");
 const { sendNotification } = require("../utils/firebase_notification");
 const createError = require("http-errors");
+const deviceSchema = require("../schemas/device");
+const device = require("./device");
 
 module.exports = {
-    GetAllNotificationByUserId: async function ({ user_id, page, limit }) {
+    GetAllNotificationByUserId: async function ({ user_id, page, limit, mode }) {
         try {
             const safeLimit = Math.min(limit, 50);
-
+            console.log("Mode", mode)
             const list_notification = await notificationSchema
-                .find({ user_id: user_id })
+                .find({ user_id: user_id, type: mode })
                 .sort({ date: -1 })
                 .skip((page - 1) * safeLimit)
                 .limit(safeLimit)
@@ -34,7 +36,6 @@ module.exports = {
 
     CreateNotification: async function ({ userId, title, content, type, transactionId, io }) {
         try {
-            console.log()
             const user = await userSchema.findById(userId);
 
             if (!user) throw createError(404, 'Không tìm thấy tài khoản');
@@ -45,7 +46,7 @@ module.exports = {
                 content: content,
                 type: type,
                 status: "unread",
-                transactionId: transactionId,
+                transactionId: transactionId ? transactionId : null,
                 date: new Date(),
             });
 
@@ -55,19 +56,25 @@ module.exports = {
             const populatedNotification = await saveNotification.populate("transactionId");
 
             if (io) {
-                io.emit("notification:new", populatedNotification);
+                console.log("🚀 Emit to user:", userId);
+                const parseStringUserId = userId.toString();
+                io.to(parseStringUserId).emit("notification:new", populatedNotification);
             }
 
-            if (user.fcm_token)
-                await sendNotification(user.fcm_token, content, title);
+            let deviceOf_user = await deviceSchema.findOne({ user_id: user._id });
+            if (deviceOf_user.fcm_token)
+                await sendNotification(deviceOf_user.fcm_token, content, title);
             return saveNotification;
         } catch (e) {
             throw e;
         }
     },
 
+    putMarkAllRead: async function (user_id) {
+        return await notificationSchema.updateMany({ user_id: user_id, status: "unread" }, { $set: { status: "read" } });
+    },
 
-    PutMaskAsRead: async function (id) {
+    PutMarkAsRead: async function (id) {
         return await notificationSchema.findByIdAndUpdate(id, { status: "read" }
             , {
                 new: true
@@ -78,9 +85,13 @@ module.exports = {
     GetHasUnread: async function (user_id) {
         try {
             const exits = await notificationSchema.exists({ user_id: user_id, status: "unread" });
-            return exits;
+            return !!exits;
         } catch (e) {
             throw e;
         }
-    }
+    },
+
+    DeleteNotification: async function (ids) {
+        return await notificationSchema.deleteMany({ _id: { $in: ids } });
+    },
 }

@@ -4,8 +4,10 @@ var userController = require('../controllers/users')
 let { CreateSuccessResponse, CreateCookieResponse, CreateErrorResponse } = require('../utils/responseHandler')
 let jwt = require('jsonwebtoken')
 let { check_authentication } = require('../utils/check_auth')
-let crypto = require('crypto')
 let mailer = require('../utils/mailer');
+const redis = require('../config/redis');
+const deviceController = require("../controllers/device");
+const userSchema = require("../schemas/user")
 
 router.post('/signup', async function (req, res, next) {
     try {
@@ -38,8 +40,10 @@ router.post('/signup', async function (req, res, next) {
 
 router.post('/login', async function (req, res, next) {
     try {
-        const { email, password } = req.body;
+        const { email, password, deviceId } = req.body;
+        console.log(deviceId);
         let user = await userController.CheckLogin(email, password);
+        const device = await deviceController.UpsertDevice(user._id, deviceId);
         let token = jwt.sign(
             {
                 id: user._id,
@@ -58,7 +62,7 @@ router.post('/login', async function (req, res, next) {
             { expiresIn: "7d" }
         );
 
-        CreateSuccessResponse(res, 200, { token, refresh_token });
+        CreateSuccessResponse(res, 200, { token, refresh_token, device });
     } catch (error) {
         next(error);
     }
@@ -104,38 +108,49 @@ router.post('/change-password', check_authentication,
         }
     })
 
-router.post('/forgotpassword', async function (req, res, next) {
+
+router.post("/send-otp", async function (req, res, next) {
     try {
-        let email = req.body.email;
-        console.log("body**", req.body)
-        console.log("email", email)
-        let user = await userController.GetUserByEmail(email);
-        console.log(user)
-        user.resetPasswordToken = crypto.randomBytes(32).toString('hex');
-        user.resetPasswordTokenExp = (new Date(Date.now() + 10 * 60 * 1000));
-        await user.save();
-        let url = 'http://localhost:3000/auth/resetpassword/' + user.resetPasswordToken;
-        await mailer.sendMailForgotPassword(user.email, url);
-        CreateSuccessResponse(res, 200, url)
-    } catch (error) {
-        next(error)
+        const { email, type } = req.body;
+        const sendOtp = await userController.SendOtp(email, type);
+        CreateSuccessResponse(res, 200, sendOtp);
+    } catch (e) {
+        next(e)
+    }
+});
+
+router.post("/resend-otp", async function (req, res, next) {
+    try {
+        const { email, type } = req.body;
+        const resendOtp = await userController.ResendOTP(email, type);
+        CreateSuccessResponse(res, 200, resendOtp);
+    } catch (e) {
+        next(e)
+    }
+});
+
+router.post("/verify-otp", async function (req, res, next) {
+    try {
+        const { otp, email, type } = req.body;
+        const verifyOtp = await userController.VerifyOtp(email, otp, type);
+        CreateSuccessResponse(res, 200, verifyOtp)
+    } catch (e) {
+        next(e);
     }
 })
 
-router.post('/resetpassword/:token', async function (req, res, next) {
+router.post('/reset-password', async function (req, res, next) {
     try {
-        let token = req.params.token;
-        let password = req.body.password;
-        let user = await userController.GetUserByToken(token);
-        user.password = password;
-        user.resetPasswordToken = null;
-        user.resetPasswordTokenExp = null;
-        await user.save();
-        CreateSuccessResponse(res, 200, user)
+        console.log("body resetPassword:", req.body)
+        const { token, password, email } = req.body
+        const resetPassword = await userController.ChangeForgotPassword(token, password, email);
+        CreateSuccessResponse(res, 200, resetPassword)
     } catch (error) {
         next(error)
     }
-})
+});
+
+
 
 
 

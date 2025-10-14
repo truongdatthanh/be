@@ -36,8 +36,8 @@ module.exports = {
 
     AddCard: async function (data, io) {
         try {
-            const { card_number, owner_name, balance = 0, transactions = [], bank_bin, bank_logo, cvv, short_name, bank_name, exp } = data.body;
-       
+            const { card_number, owner_name, balance = 0, transactions = [], bank_bin, bank_logo, short_name, bank_name } = data.body;
+
             const existing = await bankCardSchema.findOne({ card_number });
             if (existing) {
                 if (!existing.isDelete) {
@@ -47,7 +47,7 @@ module.exports = {
                     const restoredCard = await existing.save();
                     return restoredCard;
                 }
-            } 
+            }
 
 
             const user = await userController.GetUserByEmail(data.email);
@@ -63,10 +63,8 @@ module.exports = {
                 transactions,
                 bank_bin,
                 bank_logo,
-                cvv,
                 short_name,
                 bank_name,
-                exp
             });
 
             await userSchema.findByIdAndUpdate(user._id, {
@@ -92,6 +90,19 @@ module.exports = {
                 { isDelete: true },
                 { new: true }
             );
+        } catch (err) {
+            throw err;
+        }
+    },
+
+    FindCardByCardNumber: async function ({ user_id, card_number }) {
+        try {
+            const card = await bankCardSchema.findOne({ card_number, user_id });
+
+            if (!card) {
+                throw createError(404, `Không tìm thấy số tài khoản ${card_number}`);
+            }
+            return card;
         } catch (err) {
             throw err;
         }

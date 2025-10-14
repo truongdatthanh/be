@@ -12,7 +12,8 @@ let notificationSchema = new mongoose.Schema({
     },
     transactionId: {
         type: mongoose.Types.ObjectId,
-        ref: "transaction"
+        ref: "transaction",
+        default: null
     },
     status: {
         type: String,

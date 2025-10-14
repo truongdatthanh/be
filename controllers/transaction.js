@@ -8,9 +8,9 @@ module.exports = {
         return await transactionSchema.find({});
     },
 
-    CreateTransaction: async function (body, io) {
+    CreateTransaction: async function (body) {
         try {
-            const { card_number, method, amount, description, external_owner_name, external_card_number, external_bank_name, external_bank_logo } = body;
+            const { card_number, method, amount, description, external_owner_name, external_card_number, external_bank_name, external_bank_logo, io } = body;
 
             const bank_card = await bankCardSchema.findOne({ card_number: card_number }).populate("user_id _id");
 
@@ -43,17 +43,14 @@ module.exports = {
 
             const saveTransaction = await newTransaction.save();
 
-            if (io) {
-                io.emit("transaction:new", saveTransaction);
-            }
 
             await notificationController.CreateNotification({
                 userId: bank_card.user_id._id,
                 title: "Giao dịch thành công",
                 content: `Bạn vừa nhận được ${amount} từ ${external_owner_name}`,
-                type: method,
+                type: "transfer",
                 transactionId: saveTransaction._id,
-                io,
+                io
             })
 
             return saveTransaction;

@@ -17,16 +17,10 @@ let bankCardSchema = new mongoose.Schema({
     bank_logo: {
         type: String
     },
-    cvv: {
-        type: String
-    },
     short_name: {
         type: String
     },
     bank_name: {
-        type: String
-    },
-    exp: {
         type: String
     },
     user_id: {
