@@ -78,7 +78,7 @@ require('dotenv').config({ path: './.env' });
 const http = require('http');
 const { Server } = require('socket.io');
 
-const PORT = process.env.PORT;
+const PORT = process.env.PORT || 3000;
 const COOKIE = process.env.SECRET_KEY_COOKIE;
 
 var app = express();
@@ -136,6 +136,7 @@ app.use((err, req, res, next) => {
 
 
 const httpServer = http.createServer(app);
+console.log("httpServer", httpServer)
 const io = new Server(httpServer, {
   cors: { origin: "*" },
 });

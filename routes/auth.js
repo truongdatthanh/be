@@ -4,10 +4,8 @@ var userController = require('../controllers/users')
 let { CreateSuccessResponse, CreateCookieResponse, CreateErrorResponse } = require('../utils/responseHandler')
 let jwt = require('jsonwebtoken')
 let { check_authentication } = require('../utils/check_auth')
-let mailer = require('../utils/mailer');
-const redis = require('../config/redis');
 const deviceController = require("../controllers/device");
-const userSchema = require("../schemas/user")
+
 
 router.post('/signup', async function (req, res, next) {
     try {
